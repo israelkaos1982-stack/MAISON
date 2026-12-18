@@ -526,7 +526,11 @@
         <input id="accBaseEur" type="number" min="0" placeholder="0" inputmode="numeric">
       </div>
     </div>
-    <div style="font-size:11px;color:var(--muted);margin:-6px 0 10px">Estas cifras suben solas al vender, pero puedes corregirlas a mano cuando quieras.</div>
+    <div class="field">
+      <label>Ya sacado (€)</label>
+      <input id="accWithdrawn" type="number" min="0" placeholder="0" inputmode="numeric">
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin:-6px 0 10px">Estas cifras suben solas al vender, pero puedes corregirlas a mano cuando quieras. "Ya sacado" también sube solo al pulsar 💸 Sacar.</div>
     <div class="field">
       <label>Nota (opcional)</label>
       <input id="accNote" type="text" placeholder="Ej: usuario, descripción...">
@@ -3910,6 +3914,15 @@ function loadAccounts(){
     localStorage.setItem('israngel_accounts_update_v1','1');
     if(updated)saveAccounts();
   }
+  // MIGRACIÓN v2: corrige el panel GLOBAL de Tomás Vinted — Productos 25,
+  // Disponible 141€, Sacado 1032€ (acumulado se mantiene en 1173€).
+  if(localStorage.getItem('israngel_accounts_update_v2')!=='1'){
+    const byName2=n=>accounts.find(a=>a.name===n);
+    const tv=byName2('Tomás Vinted (Berserker1982)');
+    if(tv){tv.baseProd=25;tv.baseEur=1173;tv.withdrawn=1032;}
+    localStorage.setItem('israngel_accounts_update_v2','1');
+    saveAccounts();
+  }
 }
 function saveAccounts(){try{localStorage.setItem(ACC_STORE,JSON.stringify(accounts));}catch(e){toast('No se pudo guardar la cuenta');}}
 function accStats(accId){
@@ -4029,8 +4042,9 @@ document.getElementById('salesList').onclick=e=>{
     const acc=s.accountName||(accounts.find(a=>a.id===s.accountId)||{}).name||'—';
     let t='🧾 *Venta MAISON*\n\n';
     t+='✨ '+s.brand+' '+s.name+(s.size?' · '+s.size:'')+'\n';
-    t+='💰 Venta '+fmt(s.price)+'\n';
-    t+='💸 Costo '+fmt(s.cost||0)+'\n';
+    t+='💰 Venta: '+fmt(s.price)+'\n';
+    t+='🪙 Ganado: +'+fmt(s.benefit||0)+'\n';
+    t+='💸 Costo: '+fmt(s.cost||0)+'\n';
     t+='🏷️ '+acc+'\n';
     if(s.buyer)t+='👤 '+s.buyer+'\n';
     t+='📅 '+d;
@@ -4242,6 +4256,7 @@ document.getElementById('addAccBtn').onclick=()=>{
   document.getElementById('accIssues').value='';
   document.getElementById('accBaseProd').value='';
   document.getElementById('accBaseEur').value='';
+  document.getElementById('accWithdrawn').value='';
   document.getElementById('delAcc').style.display='none';
   document.getElementById('accOverlay').classList.add('on');
 };
@@ -4272,6 +4287,7 @@ document.getElementById('vintedPanel').onclick=e=>{
   document.getElementById('accIssues').value=a.issues||'';
   document.getElementById('accBaseProd').value=a.baseProd||'';
   document.getElementById('accBaseEur').value=a.baseEur||'';
+  document.getElementById('accWithdrawn').value=a.withdrawn||'';
   document.getElementById('delAcc').style.display='';
   document.getElementById('accOverlay').classList.add('on');
 };
@@ -4279,7 +4295,7 @@ document.getElementById('cancelAcc').onclick=()=>document.getElementById('accOve
 document.getElementById('saveAcc').onclick=()=>{
   const name=document.getElementById('accName').value.trim();
   if(!name){toast('Pon un nombre');return;}
-  const data={name,emoji:document.getElementById('accEmoji').value.trim()||'📱',state:document.getElementById('accState').value,noLimit:document.getElementById('accNoLimit').checked,note:document.getElementById('accNote').value.trim(),issues:document.getElementById('accIssues').value.trim(),baseProd:parseInt(document.getElementById('accBaseProd').value)||0,baseEur:parseFloat(document.getElementById('accBaseEur').value)||0};
+  const data={name,emoji:document.getElementById('accEmoji').value.trim()||'📱',state:document.getElementById('accState').value,noLimit:document.getElementById('accNoLimit').checked,note:document.getElementById('accNote').value.trim(),issues:document.getElementById('accIssues').value.trim(),baseProd:parseInt(document.getElementById('accBaseProd').value)||0,baseEur:parseFloat(document.getElementById('accBaseEur').value)||0,withdrawn:parseFloat(document.getElementById('accWithdrawn').value)||0};
   if(editingAcc){Object.assign(editingAcc,data);}
   else{accounts.push({id:uid(),...data});}
   saveAccounts();renderVinted();
