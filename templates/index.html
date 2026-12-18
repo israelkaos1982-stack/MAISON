@@ -401,6 +401,12 @@
       </div>
       <div id="transfersList"></div>
     </div>
+    <div class="vg-transfers">
+      <div class="vg-state-h" style="justify-content:space-between">
+        <span>📝 NOTA LIBRE (se pega al final del GLOBAL)</span>
+      </div>
+      <textarea id="globalFooterNote" rows="4" placeholder="Ej: 🪙BIT = 935€&#10;800€ PSG&#10;135€ ventas perfumes" style="width:100%;background:var(--noir);border:1px solid var(--line);color:var(--cream);padding:10px;border-radius:3px;font-family:'Jost';font-size:14px;resize:vertical"></textarea>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-fill" id="closeVinted">Cerrar</button>
     </div>
@@ -4202,7 +4208,13 @@ function renderTransfers(){
 function fillStateSelect(){
   document.getElementById('accState').innerHTML=Object.keys(ACC_STATES).sort((a,b)=>ACC_STATES[a].order-ACC_STATES[b].order).map(k=>`<option value="${k}">${ACC_STATES[k].emoji} ${ACC_STATES[k].label}</option>`).join('');
 }
-document.getElementById('vintedBtn').onclick=()=>{renderVinted();document.getElementById('vintedOverlay').classList.add('on');};
+const GLOBAL_FOOTER_STORE='israngel_globalfooter_v1';
+document.getElementById('vintedBtn').onclick=()=>{
+  renderVinted();
+  document.getElementById('globalFooterNote').value=localStorage.getItem(GLOBAL_FOOTER_STORE)||'';
+  document.getElementById('vintedOverlay').classList.add('on');
+};
+document.getElementById('globalFooterNote').oninput=e=>{try{localStorage.setItem(GLOBAL_FOOTER_STORE,e.target.value);}catch(err){}};
 document.getElementById('closeVinted').onclick=()=>document.getElementById('vintedOverlay').classList.remove('on');
 document.getElementById('shareVintedBtn').onclick=()=>{
   let t='📱 *GLOBAL*\n\n';
@@ -4217,11 +4229,14 @@ document.getElementById('shareVintedBtn').onclick=()=>{
     list.forEach(a=>{
       const st=accStats(a.id);
       t+=(a.emoji||'📱')+' '+a.name+'\n';
-      t+='》 '+fmt(st.eur)+' · '+st.count+' productos\n';
-      if(!a.noLimit) t+='   Disponible: '+fmt(st.avail)+(st.withdrawn>0?' · Sacado: '+fmt(st.withdrawn):'')+'\n';
-      else if(st.withdrawn>0) t+='   Disponible: '+fmt(st.avail)+' · Sacado: '+fmt(st.withdrawn)+'\n';
-      if(a.note)t+='   📝 '+a.note+'\n';
-      if(a.issues)t+='   ⚠️ '+a.issues+'\n';
+      t+='》 '+fmt(st.eur)+'\n';
+      t+='• '+st.count+' productos\n';
+      if(!a.noLimit||st.withdrawn>0){
+        t+='• Disponible: '+fmt(st.avail)+'\n';
+        if(st.withdrawn>0) t+='• Sacado: '+fmt(st.withdrawn)+'\n';
+      }
+      if(a.note)t+='📝 '+a.note+'\n';
+      if(a.issues)t+='⚠️ '+a.issues+'\n';
       t+='\n';
     });
   });
@@ -4229,6 +4244,8 @@ document.getElementById('shareVintedBtn').onclick=()=>{
     t+='━━━━━━━━\n*💸 TRANSFERENCIAS*\n\n';
     transfers.forEach(tr=>{t+=fmt(tr.amount)+' 》 '+tr.to+(tr.note?' ('+tr.note+')':'')+'\n';});
   }
+  const footer=(localStorage.getItem(GLOBAL_FOOTER_STORE)||'').trim();
+  if(footer){t=t.replace(/\s+$/,'')+'\n\n'+footer;}
   waOpen(t);
 };
 document.getElementById('dedupBtn').onclick=()=>{
