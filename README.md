@@ -5,6 +5,13 @@ Aplicación Flask que sirve una única página autocontenida
 (`templates/index.html` — HTML/CSS/JS, todos los datos se guardan en
 el `localStorage` del navegador del dispositivo).
 
+## Web en producción
+
+👉 **https://maison-wor3.onrender.com/**
+
+(Es la única fuente actualizada — no uses copias de `index.html`
+descargadas al móvil, esas nunca reciben los cambios nuevos.)
+
 ## Desarrollo local
 
 ```bash
