@@ -4231,10 +4231,8 @@ document.getElementById('shareVintedBtn').onclick=()=>{
       t+=(a.emoji||'📱')+' '+a.name+'\n';
       t+='》 '+fmt(st.eur)+'\n';
       t+='• '+st.count+' productos\n';
-      if(!a.noLimit||st.withdrawn>0){
-        t+='• Disponible: '+fmt(st.avail)+'\n';
-        if(st.withdrawn>0) t+='• Sacado: '+fmt(st.withdrawn)+'\n';
-      }
+      t+='• Disponible: '+fmt(st.avail)+'\n';
+      t+='• Sacado: '+fmt(st.withdrawn)+'\n';
       if(a.note)t+='📝 '+a.note+'\n';
       if(a.issues)t+='⚠️ '+a.issues+'\n';
       t+='\n';
