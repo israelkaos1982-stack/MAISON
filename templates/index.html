@@ -3998,7 +3998,7 @@ document.getElementById('confirmSell').onclick=()=>{
   const accId=document.getElementById('accountSelect').value;
   const acc=accounts.find(a=>a.id===accId);
   const buyer=document.getElementById('buyerName').value.trim();
-  sales.unshift({date:new Date().toISOString(),brand:p.brand,name:p.name,size:p.size,price:price,cost:cost,benefit:benef,accountId:accId,accountName:acc?acc.name:'',buyer:buyer});
+  sales.unshift({date:new Date().toISOString(),brand:p.brand,name:p.name,size:p.size,price:price,cost:cost,benefit:benef,accountId:accId,accountName:acc?acc.name:'',buyer:buyer,perfumeId:p.id,restockable:(p.avail!=='envio')});
   // La venta sube directamente la cifra de la cuenta (editable a mano después)
   if(acc){acc.baseProd=(acc.baseProd||0)+1;acc.baseEur=(acc.baseEur||0)+price;saveAccounts();}
   // Solo los de casa restan stock; los de envío (✈️) se piden al proveedor cada mes
@@ -4060,7 +4060,28 @@ document.getElementById('salesList').onclick=e=>{
   const d=e.target.closest('[data-delsale]');if(!d)return;
   const idx=parseInt(d.dataset.delsale);
   if(!sales[idx])return;
-  askDelPin('Borrar esta venta', ()=>{sales.splice(idx,1);saveSales();renderSales();toast('Venta borrada');});
+  askDelPin('Cancelar esta venta (recupera stock y revierte la cuenta)', ()=>{
+    const s=sales[idx];
+    // Revierte lo sumado a la cuenta Vinted
+    if(s.accountId){
+      const acc=accounts.find(a=>a.id===s.accountId);
+      if(acc){
+        acc.baseProd=Math.max((acc.baseProd||0)-1,0);
+        acc.baseEur=Math.max((acc.baseEur||0)-s.price,0);
+        saveAccounts();
+      }
+    }
+    // Recupera el stock del perfume (si procede)
+    let p=s.perfumeId?perfumes.find(x=>x.id===s.perfumeId):null;
+    if(!p){
+      // Venta antigua sin perfumeId guardado: busca por marca+nombre+talla entre los de casa
+      p=perfumes.find(x=>x.brand===s.brand&&x.name===s.name&&x.size===s.size&&x.avail!=='envio');
+    }
+    const restock=(s.restockable!==undefined)?s.restockable:!!(p&&p.avail!=='envio');
+    if(p&&restock){p.stock=(p.stock||0)+1;save();render();}
+    sales.splice(idx,1);saveSales();renderSales();
+    toast('Venta cancelada · stock y cuenta restaurados');
+  });
 };
 document.getElementById('clearSales').onclick=()=>{
   if(!sales.length){toast('No hay ventas');return;}
@@ -4455,7 +4476,7 @@ document.getElementById('confirmMulti').onclick=()=>{
     const p=perfumes.find(x=>x.id===it.id);if(!p)return;
     const price=parseFloat(it.price)||0;
     const cost=calcCost(p),benef=price-cost;
-    sales.unshift({date:new Date().toISOString(),brand:p.brand,name:p.name,size:p.size,price:price,cost:cost,benefit:benef,accountId:accId,accountName:acc?acc.name:'',buyer:buyer});
+    sales.unshift({date:new Date().toISOString(),brand:p.brand,name:p.name,size:p.size,price:price,cost:cost,benefit:benef,accountId:accId,accountName:acc?acc.name:'',buyer:buyer,perfumeId:p.id,restockable:(p.avail!=='envio')});
     if(acc){acc.baseProd=(acc.baseProd||0)+1;acc.baseEur=(acc.baseEur||0)+price;}
     if(p.avail!=='envio') p.stock=Math.max((p.stock||0)-1,0);
     n++;totalEur+=price;
